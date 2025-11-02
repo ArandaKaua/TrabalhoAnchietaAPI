@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Teste – Escolas API</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root { font-family: system-ui, Arial, sans-serif; }
+    body { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+    h1 { margin: 0 0 8px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, button { padding: 8px 10px; font-size: 14px; }
+    input { border: 1px solid #ccc; border-radius: 6px; min-width: 220px; }
+    button { border: 0; border-radius: 6px; cursor: pointer; }
+    button.primary { background: #1f7aec; color: white; }
+    button.warn { background: #e74c3c; color: white; }
+    button.ghost { background: #f1f5f9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { border-bottom: 1px solid #eee; padding: 10px; text-align: left; }
+    .muted { color: #64748b; font-size: 12px; }
+    .pill { font-size: 12px; padding: 2px 8px; background: #eef2ff; border-radius: 999px; }
+    .tools { display: flex; gap: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 8px; }
+    .sep { height: 1px; background: #e2e8f0; margin: 16px 0; }
+    #log { white-space: pre-wrap; background: #0b1020; color: #e3e9ff; padding: 10px; border-radius: 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Escolas API — Teste</h1>
+  <div class="muted">Base URL:
+    <code id="baseLabel"></code>
+  </div>
+
+  <div class="sep"></div>
+
+  <h3>Buscar / Paginar</h3>
+  <div class="row">
+    <input id="q" placeholder="buscar por nome/endereço/diretor..." />
+    <input id="limit" type="number" min="1" value="10" style="width:100px" />
+    <input id="offset" type="number" min="0" value="0" style="width:100px" />
+    <button class="ghost" id="btnList">Listar</button>
+    <button class="ghost" id="btnClear">Limpar busca</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <h3>Novo cadastro</h3>
+  <div class="grid">
+    <input id="nome" placeholder="nome *" />
+    <input id="endereco" placeholder="endereço" />
+    <input id="telefone" placeholder="telefone" />
+    <input id="diretor" placeholder="diretor" />
+  </div>
+  <div class="row" style="margin-top:8px">
+    <button class="primary" id="btnCreate">Cadastrar</button>
+    <span class="muted">* nome obrigatório</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <h3>Resultados</h3>
+  <div id="meta" class="muted"></div>
+  <table id="tbl">
+    <thead>
+      <tr>
+        <th>Nome</th><th>Diretor</th><th>Telefone</th><th>Endereço</th><th>ID</th><th>Ações</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="sep"></div>
+
+  <h3>Log</h3>
+  <div id="log"></div>
+
+  <script>
+    // Ajuste se necessário (porta/host):
+    const BASE = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
+      ? "http://localhost:3000"
+      : "http://" + location.host;
+
+    document.getElementById("baseLabel").textContent = BASE;
+
+    const el = {
+      q: document.getElementById("q"),
+      limit: document.getElementById("limit"),
+      offset: document.getElementById("offset"),
+      btnList: document.getElementById("btnList"),
+      btnClear: document.getElementById("btnClear"),
+      nome: document.getElementById("nome"),
+      endereco: document.getElementById("endereco"),
+      telefone: document.getElementById("telefone"),
+      diretor: document.getElementById("diretor"),
+      btnCreate: document.getElementById("btnCreate"),
+      tbody: document.querySelector("#tbl tbody"),
+      meta: document.getElementById("meta"),
+      log: document.getElementById("log"),
+    };
+
+    function log(...args) {
+      const txt = args.map(a => (typeof a === "string" ? a : JSON.stringify(a, null, 2))).join(" ");
+      el.log.textContent = (txt + "\n\n" + el.log.textContent).slice(0, 20000);
+    }
+
+    function rowTemplate(item) {
+      const tr = document.createElement("tr");
+      const safe = v => v ?? "";
+      tr.innerHTML = `
+        <td>${safe(item.nome)}</td>
+        <td>${safe(item.diretor)}</td>
+        <td>${safe(item.telefone)}</td>
+        <td>${safe(item.endereco)}</td>
+        <td><span class="pill">${item.id}</span></td>
+        <td class="tools">
+          <button class="ghost" data-act="view">Ver</button>
+          <button class="ghost" data-act="edit">Editar</button>
+          <button class="warn"  data-act="del">Excluir</button>
+        </td>
+      `;
+      tr.dataset.id = item.id;
+      return tr;
+    }
+
+    function renderList(payload) {
+      const { total, limit, offset, data } = payload;
+      el.meta.textContent = `total=${total} | limit=${limit} | offset=${offset}`;
+      el.tbody.innerHTML = "";
+      data.forEach(item => el.tbody.appendChild(rowTemplate(item)));
+    }
+
+    async function list() {
+      const params = new URLSearchParams();
+      if (el.q.value.trim()) params.set("q", el.q.value.trim());
+      if (el.limit.value) params.set("limit", el.limit.value);
+      if (el.offset.value) params.set("offset", el.offset.value);
+
+      const url = `${BASE}/escolas?` + params.toString();
+      const res = await fetch(url);
+      const json = await res.json();
+      renderList(json);
+      log("GET /escolas", json);
+    }
+
+    async function create() {
+      const body = {
+        nome: el.nome.value.trim(),
+        endereco: el.endereco.value.trim() || undefined,
+        telefone: el.telefone.value.trim() || undefined,
+        diretor: el.diretor.value.trim() || undefined,
+      };
+      const res = await fetch(`${BASE}/escolas`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        alert("Erro: " + JSON.stringify(json));
+        log("POST /escolas (erro)", json);
+        return;
+      }
+      // limpa campos
+      el.nome.value = el.endereco.value = el.telefone.value = el.diretor.value = "";
+      await list();
+      log("POST /escolas", json);
+    }
+
+    async function view(id) {
+      const res = await fetch(`${BASE}/escolas/${id}`);
+      const json = await res.json();
+      if (!res.ok) { alert("Não encontrado"); return; }
+      alert(
+        ["ID: " + json.id,
+         "Nome: " + (json.nome ?? ""),
+         "Diretor: " + (json.diretor ?? ""),
+         "Telefone: " + (json.telefone ?? ""),
+         "Endereço: " + (json.endereco ?? ""),
+         "Criado: " + (json.createdAt ?? ""),
+         "Atualizado: " + (json.updatedAt ?? "")].join("\n")
+      );
+      log(`GET /escolas/${id}`, json);
+    }
+
+    async function edit(id) {
+      const row = el.tbody.querySelector(`tr[data-id="${id}"]`);
+      const cells = row.querySelectorAll("td");
+      const curr = {
+        nome: cells[0].textContent.trim(),
+        diretor: cells[1].textContent.trim(),
+        telefone: cells[2].textContent.trim(),
+        endereco: cells[3].textContent.trim(),
+      };
+      const nome = prompt("Nome:", curr.nome) ?? curr.nome;
+      const diretor = prompt("Diretor:", curr.diretor) ?? curr.diretor;
+      const telefone = prompt("Telefone:", curr.telefone) ?? curr.telefone;
+      const endereco = prompt("Endereço:", curr.endereco) ?? curr.endereco;
+
+      const body = { nome, diretor, telefone, endereco };
+      const res = await fetch(`${BASE}/escolas/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (!res.ok) { alert("Erro ao atualizar"); log("PUT erro", json); return; }
+      await list();
+      log(`PUT /escolas/${id}`, json);
+    }
+
+    async function del(id) {
+      if (!confirm("Excluir esta escola?")) return;
+      const res = await fetch(`${BASE}/escolas/${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok) { alert("Erro ao excluir"); log("DELETE erro", json); return; }
+      await list();
+      log(`DELETE /escolas/${id}`, json);
+    }
+
+    // Eventos
+    el.btnList.addEventListener("click", list);
+    el.btnClear.addEventListener("click", () => {
+      el.q.value = ""; el.offset.value = 0; list();
+    });
+    el.btnCreate.addEventListener("click", create);
+
+    el.tbody.addEventListener("click", (ev) => {
+      const btn = ev.target.closest("button");
+      if (!btn) return;
+      const tr = ev.target.closest("tr");
+      const id = tr?.dataset?.id;
+      if (!id) return;
+      const act = btn.dataset.act;
+      if (act === "view") view(id);
+      if (act === "edit") edit(id);
+      if (act === "del") del(id);
+    });
+
+    // Primeira listagem
+    list();
+  </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+    "name": "escolas-api",
+    "version": "1.0.0",
+    "description": "API para trabalho Anchieta Framework",
+    "main": "index.js",
+    "scripts": {
+      "start": "node index.js",
+      "dev": "nodemon --quiet index.js"
+    },
+    "keywords": [
+      "api",
+      "escolas",
+      "express"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+      "cors": "^2.8.5",
+      "express": "^4.21.1"
+    },
+    "devDependencies": {
+      "nodemon": "^3.1.7"
+    }
+  }
+  

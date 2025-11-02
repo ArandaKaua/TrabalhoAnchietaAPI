@@ -1,0 +1,34 @@
+@base = http://localhost:3000
+@id = {{create.response.body.$.id}}
+
+GET {{base}}/
+
+#listar as escolas
+GET {{base}}/escolas?q=tecnica&limit=10&offset=0
+
+#cadastro
+# @name create
+POST {{base}}/escolas
+Content-Type: application/json
+
+{
+  "nome": "Escola UniAnchieta",
+  "endereco": "Avenida 1000",
+  "telefone": "(11) 1234-5678",
+  "diretor": "Pamela"
+}
+
+# pesquisa por id
+GET {{base}}/escolas/{{id}}
+
+# update da escola
+PUT {{base}}/escolas/{{id}}
+Content-Type: application/json
+
+{
+  "telefone": "(11) 9999-0000",
+  "diretor": "Pamela"
+}
+
+# excluir escola
+DELETE {{base}}/escolas/{{id}}

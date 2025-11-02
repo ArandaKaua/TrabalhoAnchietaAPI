@@ -1,0 +1,17 @@
+# API Trabalho Framework
+**API** simples para escolas. DB:  `escolas.db.json`.
+
+## Requisitos
+Node.js · Arquivos: `index.js`, `package.json`
+
+## Instalacao
+`npm install`
+
+## Executar
+`npm run dev` ou `npm start`
+
+## Endpoints
+`GET /escolas`, `POST /escolas`
+
+## Teste rapido
+Abrir `index.html`
